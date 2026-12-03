@@ -1,6 +1,6 @@
 {
   "name": "gladys-gocardless-bank-account-data",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "European bank balances in Gladys Assistant through GoCardless Bank Account Data (free open banking).",
   "type": "module",
