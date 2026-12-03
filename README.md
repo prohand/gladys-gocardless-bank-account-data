@@ -1,12 +1,12 @@
 # GoCardless Bank Account Data
 
-Soldes bancaires européens (open banking gratuit)
-
-_Intégration GoCardless Bank Account Data pour Gladys Assistant._
+European bank balances in Gladys through the free open banking service
+[GoCardless Bank Account Data](https://bankaccountdata.gocardless.com/) (formerly
+Nordigen): one device per bank account, with its balance and its available
+balance, scene triggers (balance changed, bank access expiring or expired), scene
+actions and a dashboard widget.
 
 An external integration for [Gladys Assistant](https://gladysassistant.com), built with the official SDK [`@gladysassistant/integration-sdk`](https://github.com/GladysAssistant/integration-sdk-js) (`^0.16.1`), from the [official JavaScript template](https://github.com/GladysAssistant/integration-template-js).
-
-> Status: in development. Follow the progress in the [issues](https://github.com/prohand/gladys-gocardless-bank-account-data/issues).
 
 ## Install
 

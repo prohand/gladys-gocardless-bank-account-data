@@ -1,6 +1,13 @@
 # GoCardless Bank Account Data
 
-Soldes bancaires européens (open banking gratuit)
+Show the balances of your European bank accounts in Gladys, through the free open banking service **GoCardless Bank Account Data** (formerly Nordigen). Every account becomes a Gladys device with its balance and its available balance, kept in history, usable in your scenes and on your dashboards.
+
+The integration only **reads** balances: it can never make a payment. It talks to GoCardless over the Internet (cloud).
+
+## Before you start
+
+- A free account on the [GoCardless Bank Account Data portal](https://bankaccountdata.gocardless.com/).
+- A bank covered by GoCardless: more than 2,000 banks in the European Economic Area and the United Kingdom (Austria, Belgium, Bulgaria, Croatia, Cyprus, Czechia, Denmark, Estonia, Finland, France, Germany, Greece, Hungary, Iceland, Ireland, Italy, Latvia, Liechtenstein, Lithuania, Luxembourg, Malta, Netherlands, Norway, Poland, Portugal, Romania, Slovakia, Slovenia, Spain, Sweden, United Kingdom).
 
 ## Installation
 
@@ -10,11 +17,60 @@ Soldes bancaires européens (open banking gratuit)
 
 ## Configuration
 
-Open the **Configuration** tab of the integration and fill in the requested fields. Each field is explained on the screen. Save: the integration connects and shows its status.
+### 1. GoCardless secrets
 
-## Usage
+1. On the GoCardless portal, open **User secrets** and create a secret.
+2. Copy its **secret ID** and **secret key** into the **Configuration** tab of the integration, then save.
+3. Click **Test the connection**: the message confirms GoCardless accepts the secrets.
 
-The devices found by the integration show up in Gladys. You can add them to your dashboards and use them in your scenes.
+### 2. Connect a bank
+
+1. Click **Find my bank**, pick your country and type part of the bank name: the message lists the matching banks with their ID (for example `SANDBOXFINANCE_SFIN0000`, the GoCardless test bank).
+2. Paste the ID in **Bank ID** and save.
+3. Click **Connect my bank**: your bank website opens. Sign in and approve the access. At the end you land on the Gladys website: close that tab, the integration notices the approval by itself within a few seconds.
+4. Open the **Discovery** tab: one device per account shows up. Add the ones you want.
+
+Repeat for every bank. The access lasts the **Access duration** you chose (90 days by default, capped by the bank, often 90 or 180 days). When it expires, click **Connect my bank** again with the same bank: the existing devices and their history are kept.
+
+**Disconnect all banks** removes every bank access, in Gladys and at GoCardless.
+
+### Refresh interval
+
+Banks allow about **4 balance reads per day and per account**. The balances are read every **6 hours** by default (between 6 and 24 hours). When a bank refuses a read because of its quota, the integration waits for the delay the bank gives before trying again.
+
+## Devices
+
+Each account is a device named after the bank, the account name and the masked IBAN (`FR76 •••• 0185`), with two features:
+
+- **Balance**: the booked balance;
+- **Available balance**: what can be spent right now (with the overdraft or pending operations, depending on the bank).
+
+The unit follows the currency of the account (euro, dollar, pound sterling; other currencies are shown without unit). The values are kept in history, for charts.
+
+## Scenes and dashboards
+
+### Scene triggers
+
+- **Bank balance changed**: a periodic read found a new balance. Filter by account and by direction (money in / money out). Variables: account, new balance, previous balance, change, currency.
+- **Bank access expiring**: fired 7 days, then 1 day before the bank access expires. Filter on the step. Variables: bank, days left, expiry date. Handy to get a reminder to renew the access.
+- **Bank access expired**: the access expired or was revoked at the bank, the balances stop updating. Variable: bank.
+
+To react to a threshold ("balance below 100 €"), use the standard **Device state** trigger on the **Balance** feature.
+
+### Scene actions
+
+- **Refresh bank balances**: reads the balances now (one account, or all of them). An account read less than 30 minutes ago is skipped, to save the bank quota. Outputs: accounts refreshed, skipped, failed. This refresh never fires the triggers above, so a scene cannot loop on itself.
+- **Get a bank balance**: gives the last known balance of an account to the next actions, without calling the bank. Outputs: account, balance known, balance, available balance, currency, read at. For example, to put the balance in a message sent by the scene.
+
+### Dashboard widget
+
+The **Bank balances** widget shows the balance of up to 6 accounts, the days left on each bank access (orange under 7 days, red once expired), the time of the last read, and a **Refresh** button.
+
+## Privacy
+
+- The secrets are only sent to GoCardless, and never written in the logs.
+- The IBAN never leaves the integration in clear: devices only show its first and last 4 characters, and the internal identifiers use a hash of it.
+- GoCardless also grants access to transactions (its default scope); this integration does not read them.
 
 ## Help
 

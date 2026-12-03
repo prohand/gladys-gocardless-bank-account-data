@@ -3,177 +3,924 @@
   "type": "device",
   "name": "GoCardless Bank Account Data",
   "description": {
-    "en": "Soldes bancaires européens (open banking gratuit)",
-    "fr": "Intégration GoCardless Bank Account Data pour Gladys Assistant.",
-    "de": "GoCardless Bank Account Data-Integration für Gladys Assistant.",
-    "es": "Integración de GoCardless Bank Account Data para Gladys Assistant."
+    "en": "European bank balances in Gladys through GoCardless free open banking.",
+    "fr": "Soldes de vos comptes bancaires européens dans Gladys, via l'open banking gratuit GoCardless.",
+    "de": "Kontostände europäischer Banken in Gladys über das kostenlose Open Banking von GoCardless.",
+    "es": "Saldos de sus cuentas bancarias europeas en Gladys con el open banking gratuito de GoCardless."
   },
   "version": "1.0.0",
   "docker_image": "ghcr.io/prohand/gladys-gocardless-bank-account-data:1.0.0",
-  "gladys_version": ">=5.1.0",
+  "gladys_version": ">=5.3.0",
   "cover_image": "https://raw.githubusercontent.com/prohand/gladys-gocardless-bank-account-data/main/cover.png",
   "categories": ["services"],
-  "transports": ["local", "cloud"],
+  "transports": ["cloud"],
+  "countries": [
+    "AT",
+    "BE",
+    "CZ",
+    "DE",
+    "DK",
+    "ES",
+    "FI",
+    "FR",
+    "GB",
+    "GR",
+    "HU",
+    "IE",
+    "IT",
+    "LU",
+    "NL",
+    "NO",
+    "PL",
+    "PT",
+    "RO",
+    "SE"
+  ],
   "config_schema": [
     {
       "key": "intro",
       "type": "section",
-      "label": { "en": "Getting started", "fr": "Pour commencer" },
+      "label": {
+        "en": "GoCardless account",
+        "fr": "Compte GoCardless",
+        "de": "GoCardless-Konto",
+        "es": "Cuenta de GoCardless"
+      },
       "description": {
-        "en": "The demo weather station reads real data from the free Open-Meteo API: pick the coordinates to observe. No account, no API key.",
-        "fr": "La station météo de démonstration lit de vraies données via l'API gratuite Open-Meteo : choisissez les coordonnées à observer. Pas de compte, pas de clé d'API."
+        "en": "Create a free account on the GoCardless Bank Account Data portal, open \"User secrets\", create a secret, then copy its secret ID and secret key below.",
+        "fr": "Créez un compte gratuit sur le portail GoCardless Bank Account Data, ouvrez « User secrets », créez un secret, puis copiez son secret ID et sa secret key ci-dessous.",
+        "de": "Erstellen Sie ein kostenloses Konto im Portal GoCardless Bank Account Data, öffnen Sie „User secrets“, erstellen Sie ein Secret und kopieren Sie dessen Secret ID und Secret Key unten.",
+        "es": "Cree una cuenta gratuita en el portal GoCardless Bank Account Data, abra «User secrets», cree un secreto y copie abajo su secret ID y su secret key."
       },
       "links": [
         {
-          "url": "https://open-meteo.com/en/docs",
-          "label": { "en": "Open-Meteo documentation", "fr": "Documentation Open-Meteo" }
+          "url": "https://bankaccountdata.gocardless.com/user-secrets/",
+          "label": {
+            "en": "GoCardless user secrets",
+            "fr": "Secrets GoCardless",
+            "de": "GoCardless-Secrets",
+            "es": "Secretos de GoCardless"
+          }
         }
       ]
     },
     {
-      "key": "latitude",
-      "type": "number",
-      "label": { "en": "Latitude", "fr": "Latitude" },
-      "description": {
-        "en": "Latitude used for the demo weather sensor.",
-        "fr": "Latitude utilisée par le capteur météo de démonstration."
+      "key": "secret_id",
+      "type": "string",
+      "label": {
+        "en": "Secret ID",
+        "fr": "Secret ID",
+        "de": "Secret ID",
+        "es": "Secret ID"
       },
-      "placeholder": { "en": "e.g. 48.8566", "fr": "ex. 48.8566" },
-      "required": true,
-      "default": 48.8566,
-      "min": -90,
-      "max": 90
+      "placeholder": {
+        "en": "Secret ID of the portal",
+        "fr": "Secret ID du portail",
+        "de": "Secret ID aus dem Portal",
+        "es": "Secret ID del portal"
+      },
+      "required": true
     },
     {
-      "key": "longitude",
-      "type": "number",
-      "label": { "en": "Longitude", "fr": "Longitude" },
-      "description": {
-        "en": "Longitude used for the demo weather sensor.",
-        "fr": "Longitude utilisée par le capteur météo de démonstration."
+      "key": "secret_key",
+      "type": "secret",
+      "label": {
+        "en": "Secret key",
+        "fr": "Secret key",
+        "de": "Secret Key",
+        "es": "Secret key"
       },
-      "placeholder": { "en": "e.g. 2.3522", "fr": "ex. 2.3522" },
-      "required": true,
-      "default": 2.3522,
-      "min": -180,
-      "max": 180
+      "required": true
     },
     {
-      "key": "unit",
-      "type": "select",
-      "label": { "en": "Temperature unit", "fr": "Unité de température" },
+      "key": "bank",
+      "type": "section",
+      "label": {
+        "en": "Connect a bank",
+        "fr": "Connecter une banque",
+        "de": "Eine Bank verbinden",
+        "es": "Conectar un banco"
+      },
+      "description": {
+        "en": "1. Get the ID of your bank with the \"Find my bank\" action below. 2. Paste it in \"Bank ID\" and save. 3. Click \"Connect my bank\", sign in on your bank website and approve the access; at the end you land on the Gladys website: close that tab. 4. Your accounts show up in the Discovery tab within a minute. Repeat for another bank, and again when the access expires.",
+        "fr": "1. Trouvez l'identifiant de votre banque avec l'action « Trouver ma banque » ci-dessous. 2. Collez-le dans « Identifiant de la banque » et enregistrez. 3. Cliquez sur « Connecter ma banque », identifiez-vous sur le site de votre banque et validez l'accès ; vous arrivez ensuite sur le site de Gladys : fermez cet onglet. 4. Vos comptes apparaissent dans l'onglet Découverte en moins d'une minute. Recommencez pour une autre banque, et quand l'accès expire.",
+        "de": "1. Ermitteln Sie die ID Ihrer Bank mit der Aktion „Meine Bank finden“ unten. 2. Fügen Sie sie in „Bank-ID“ ein und speichern Sie. 3. Klicken Sie auf „Meine Bank verbinden“, melden Sie sich auf der Website Ihrer Bank an und bestätigen Sie den Zugriff; am Ende landen Sie auf der Gladys-Website: Schließen Sie diesen Tab. 4. Ihre Konten erscheinen innerhalb einer Minute im Tab „Erkennung“. Wiederholen Sie dies für eine weitere Bank und wenn der Zugriff abläuft.",
+        "es": "1. Obtenga el ID de su banco con la acción «Buscar mi banco» de abajo. 2. Péguelo en «ID del banco» y guarde. 3. Pulse «Conectar mi banco», identifíquese en la web de su banco y autorice el acceso; al final llegará a la web de Gladys: cierre esa pestaña. 4. Sus cuentas aparecen en la pestaña Descubrimiento en menos de un minuto. Repita para otro banco, y cuando el acceso caduque."
+      }
+    },
+    {
+      "key": "institution_id",
+      "type": "string",
+      "label": {
+        "en": "Bank ID",
+        "fr": "Identifiant de la banque",
+        "de": "Bank-ID",
+        "es": "ID del banco"
+      },
+      "description": {
+        "en": "GoCardless ID of the bank to connect, given by the \"Find my bank\" action.",
+        "fr": "Identifiant GoCardless de la banque à connecter, donné par l'action « Trouver ma banque ».",
+        "de": "GoCardless-ID der zu verbindenden Bank, geliefert von der Aktion „Meine Bank finden“.",
+        "es": "ID de GoCardless del banco que conectar, indicado por la acción «Buscar mi banco»."
+      },
+      "placeholder": {
+        "en": "e.g. SANDBOXFINANCE_SFIN0000",
+        "fr": "ex. SANDBOXFINANCE_SFIN0000",
+        "de": "z. B. SANDBOXFINANCE_SFIN0000",
+        "es": "p. ej. SANDBOXFINANCE_SFIN0000"
+      },
+      "required": false
+    },
+    {
+      "key": "access_days",
+      "type": "number",
+      "label": {
+        "en": "Access duration (days)",
+        "fr": "Durée de l'accès (jours)",
+        "de": "Zugriffsdauer (Tage)",
+        "es": "Duración del acceso (días)"
+      },
+      "description": {
+        "en": "How long the bank access stays valid before a new approval; capped to what the bank allows (often 90 or 180 days).",
+        "fr": "Durée de validité de l'accès avant une nouvelle validation ; limitée à ce que permet la banque (souvent 90 ou 180 jours).",
+        "de": "Gültigkeit des Zugriffs bis zur nächsten Bestätigung; begrenzt auf das, was die Bank erlaubt (oft 90 oder 180 Tage).",
+        "es": "Validez del acceso antes de una nueva autorización; limitada a lo que permite el banco (a menudo 90 o 180 días)."
+      },
       "required": false,
-      "default": "celsius",
-      "options": [
-        { "value": "celsius", "label": { "en": "Celsius", "fr": "Celsius" } },
-        { "value": "fahrenheit", "label": { "en": "Fahrenheit", "fr": "Fahrenheit" } }
-      ]
+      "default": 90,
+      "min": 1,
+      "max": 730
     },
     {
-      "key": "poll_frequency",
-      "type": "number",
-      "label": { "en": "Refresh interval (s)", "fr": "Intervalle de rafraîchissement (s)" },
+      "key": "bank_link",
+      "type": "account_link",
+      "label": {
+        "en": "Connect my bank",
+        "fr": "Connecter ma banque",
+        "de": "Meine Bank verbinden",
+        "es": "Conectar mi banco"
+      },
       "description": {
-        "en": "How often sensors are polled, in seconds (one minute minimum).",
-        "fr": "Fréquence d'interrogation des capteurs, en secondes (une minute minimum)."
+        "en": "Save the bank ID first. The approval is detected by itself within a few seconds.",
+        "fr": "Enregistrez d'abord l'identifiant de la banque. La validation est détectée toute seule en quelques secondes.",
+        "de": "Speichern Sie zuerst die Bank-ID. Die Bestätigung wird innerhalb weniger Sekunden automatisch erkannt.",
+        "es": "Guarde primero el ID del banco. La autorización se detecta sola en unos segundos."
+      }
+    },
+    {
+      "key": "refresh_hours",
+      "type": "number",
+      "label": {
+        "en": "Refresh interval (hours)",
+        "fr": "Intervalle de rafraîchissement (heures)",
+        "de": "Aktualisierungsintervall (Stunden)",
+        "es": "Intervalo de actualización (horas)"
+      },
+      "description": {
+        "en": "Hours between two balance reads. Banks allow about 4 reads per day and per account: 6 hours minimum.",
+        "fr": "Heures entre deux lectures des soldes. Les banques autorisent environ 4 lectures par jour et par compte : 6 heures minimum.",
+        "de": "Stunden zwischen zwei Abfragen der Kontostände. Banken erlauben etwa 4 Abfragen pro Tag und Konto: mindestens 6 Stunden.",
+        "es": "Horas entre dos lecturas de saldos. Los bancos permiten unas 4 lecturas al día por cuenta: 6 horas como mínimo."
       },
       "required": false,
-      "default": 300,
-      "min": 60,
-      "max": 3600
+      "default": 6,
+      "min": 6,
+      "max": 24
     }
   ],
   "actions": [
     {
-      "key": "test_weather",
-      "label": { "en": "Test the weather provider", "fr": "Tester le fournisseur météo" },
+      "key": "find_bank",
+      "label": {
+        "en": "Find my bank",
+        "fr": "Trouver ma banque",
+        "de": "Meine Bank finden",
+        "es": "Buscar mi banco"
+      },
+      "timeout_seconds": 30,
+      "fields": [
+        {
+          "key": "country",
+          "type": "select",
+          "label": {
+            "en": "Country",
+            "fr": "Pays",
+            "de": "Land",
+            "es": "País"
+          },
+          "required": true,
+          "options": [
+            {
+              "value": "AT",
+              "label": {
+                "en": "Austria",
+                "fr": "Autriche",
+                "de": "Österreich",
+                "es": "Austria"
+              }
+            },
+            {
+              "value": "BE",
+              "label": {
+                "en": "Belgium",
+                "fr": "Belgique",
+                "de": "Belgien",
+                "es": "Bélgica"
+              }
+            },
+            {
+              "value": "BG",
+              "label": {
+                "en": "Bulgaria",
+                "fr": "Bulgarie",
+                "de": "Bulgarien",
+                "es": "Bulgaria"
+              }
+            },
+            {
+              "value": "HR",
+              "label": {
+                "en": "Croatia",
+                "fr": "Croatie",
+                "de": "Kroatien",
+                "es": "Croacia"
+              }
+            },
+            {
+              "value": "CY",
+              "label": {
+                "en": "Cyprus",
+                "fr": "Chypre",
+                "de": "Zypern",
+                "es": "Chipre"
+              }
+            },
+            {
+              "value": "CZ",
+              "label": {
+                "en": "Czechia",
+                "fr": "Tchéquie",
+                "de": "Tschechien",
+                "es": "Chequia"
+              }
+            },
+            {
+              "value": "DK",
+              "label": {
+                "en": "Denmark",
+                "fr": "Danemark",
+                "de": "Dänemark",
+                "es": "Dinamarca"
+              }
+            },
+            {
+              "value": "EE",
+              "label": {
+                "en": "Estonia",
+                "fr": "Estonie",
+                "de": "Estland",
+                "es": "Estonia"
+              }
+            },
+            {
+              "value": "FI",
+              "label": {
+                "en": "Finland",
+                "fr": "Finlande",
+                "de": "Finnland",
+                "es": "Finlandia"
+              }
+            },
+            {
+              "value": "FR",
+              "label": {
+                "en": "France",
+                "fr": "France",
+                "de": "Frankreich",
+                "es": "Francia"
+              }
+            },
+            {
+              "value": "DE",
+              "label": {
+                "en": "Germany",
+                "fr": "Allemagne",
+                "de": "Deutschland",
+                "es": "Alemania"
+              }
+            },
+            {
+              "value": "GR",
+              "label": {
+                "en": "Greece",
+                "fr": "Grèce",
+                "de": "Griechenland",
+                "es": "Grecia"
+              }
+            },
+            {
+              "value": "HU",
+              "label": {
+                "en": "Hungary",
+                "fr": "Hongrie",
+                "de": "Ungarn",
+                "es": "Hungría"
+              }
+            },
+            {
+              "value": "IS",
+              "label": {
+                "en": "Iceland",
+                "fr": "Islande",
+                "de": "Island",
+                "es": "Islandia"
+              }
+            },
+            {
+              "value": "IE",
+              "label": {
+                "en": "Ireland",
+                "fr": "Irlande",
+                "de": "Irland",
+                "es": "Irlanda"
+              }
+            },
+            {
+              "value": "IT",
+              "label": {
+                "en": "Italy",
+                "fr": "Italie",
+                "de": "Italien",
+                "es": "Italia"
+              }
+            },
+            {
+              "value": "LV",
+              "label": {
+                "en": "Latvia",
+                "fr": "Lettonie",
+                "de": "Lettland",
+                "es": "Letonia"
+              }
+            },
+            {
+              "value": "LI",
+              "label": {
+                "en": "Liechtenstein",
+                "fr": "Liechtenstein",
+                "de": "Liechtenstein",
+                "es": "Liechtenstein"
+              }
+            },
+            {
+              "value": "LT",
+              "label": {
+                "en": "Lithuania",
+                "fr": "Lituanie",
+                "de": "Litauen",
+                "es": "Lituania"
+              }
+            },
+            {
+              "value": "LU",
+              "label": {
+                "en": "Luxembourg",
+                "fr": "Luxembourg",
+                "de": "Luxemburg",
+                "es": "Luxemburgo"
+              }
+            },
+            {
+              "value": "MT",
+              "label": {
+                "en": "Malta",
+                "fr": "Malte",
+                "de": "Malta",
+                "es": "Malta"
+              }
+            },
+            {
+              "value": "NL",
+              "label": {
+                "en": "Netherlands",
+                "fr": "Pays-Bas",
+                "de": "Niederlande",
+                "es": "Países Bajos"
+              }
+            },
+            {
+              "value": "NO",
+              "label": {
+                "en": "Norway",
+                "fr": "Norvège",
+                "de": "Norwegen",
+                "es": "Noruega"
+              }
+            },
+            {
+              "value": "PL",
+              "label": {
+                "en": "Poland",
+                "fr": "Pologne",
+                "de": "Polen",
+                "es": "Polonia"
+              }
+            },
+            {
+              "value": "PT",
+              "label": {
+                "en": "Portugal",
+                "fr": "Portugal",
+                "de": "Portugal",
+                "es": "Portugal"
+              }
+            },
+            {
+              "value": "RO",
+              "label": {
+                "en": "Romania",
+                "fr": "Roumanie",
+                "de": "Rumänien",
+                "es": "Rumanía"
+              }
+            },
+            {
+              "value": "SK",
+              "label": {
+                "en": "Slovakia",
+                "fr": "Slovaquie",
+                "de": "Slowakei",
+                "es": "Eslovaquia"
+              }
+            },
+            {
+              "value": "SI",
+              "label": {
+                "en": "Slovenia",
+                "fr": "Slovénie",
+                "de": "Slowenien",
+                "es": "Eslovenia"
+              }
+            },
+            {
+              "value": "ES",
+              "label": {
+                "en": "Spain",
+                "fr": "Espagne",
+                "de": "Spanien",
+                "es": "España"
+              }
+            },
+            {
+              "value": "SE",
+              "label": {
+                "en": "Sweden",
+                "fr": "Suède",
+                "de": "Schweden",
+                "es": "Suecia"
+              }
+            },
+            {
+              "value": "GB",
+              "label": {
+                "en": "United Kingdom",
+                "fr": "Royaume-Uni",
+                "de": "Vereinigtes Königreich",
+                "es": "Reino Unido"
+              }
+            }
+          ]
+        },
+        {
+          "key": "search",
+          "type": "string",
+          "label": {
+            "en": "Bank name",
+            "fr": "Nom de la banque",
+            "de": "Name der Bank",
+            "es": "Nombre del banco"
+          },
+          "placeholder": {
+            "en": "e.g. Revolut",
+            "fr": "ex. Crédit Agricole",
+            "de": "z. B. Sparkasse",
+            "es": "p. ej. Santander"
+          },
+          "required": false
+        }
+      ]
+    },
+    {
+      "key": "test_connection",
+      "label": {
+        "en": "Test the connection",
+        "fr": "Tester la connexion",
+        "de": "Verbindung testen",
+        "es": "Probar la conexión"
+      },
       "timeout_seconds": 30
     },
     {
-      "key": "identify",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
-        }
-      ]
+      "key": "unlink_banks",
+      "label": {
+        "en": "Disconnect all banks",
+        "fr": "Déconnecter toutes les banques",
+        "de": "Alle Banken trennen",
+        "es": "Desconectar todos los bancos"
+      },
+      "timeout_seconds": 60
     }
   ],
   "scene_triggers": [
     {
-      "key": "motion_detected",
-      "label": { "en": "Motion detected", "fr": "Mouvement détecté" },
+      "key": "balance_changed",
+      "label": {
+        "en": "Bank balance changed",
+        "fr": "Solde bancaire modifié",
+        "de": "Kontostand geändert",
+        "es": "Saldo bancario modificado"
+      },
       "description": {
-        "en": "A demo motion sensor saw a person or an animal move.",
-        "fr": "Un détecteur de démonstration a vu bouger une personne ou un animal."
+        "en": "A periodic read found a new balance on a bank account (money in or out).",
+        "fr": "Une lecture périodique a trouvé un nouveau solde sur un compte (argent reçu ou dépensé).",
+        "de": "Eine regelmäßige Abfrage hat einen neuen Kontostand gefunden (Geldeingang oder -ausgang).",
+        "es": "Una lectura periódica ha encontrado un nuevo saldo en una cuenta (dinero recibido o gastado)."
       },
       "fields": [
         {
           "key": "device",
           "type": "select",
           "source": "devices",
-          "label": { "en": "Sensor", "fr": "Détecteur" }
+          "label": {
+            "en": "Account",
+            "fr": "Compte",
+            "de": "Konto",
+            "es": "Cuenta"
+          }
         },
         {
-          "key": "target",
+          "key": "direction",
           "type": "multi_select",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" },
+          "label": {
+            "en": "Change",
+            "fr": "Variation",
+            "de": "Änderung",
+            "es": "Variación"
+          },
           "options": [
-            { "value": "person", "label": { "en": "Person", "fr": "Personne" } },
-            { "value": "animal", "label": { "en": "Animal", "fr": "Animal" } }
+            {
+              "value": "increase",
+              "label": {
+                "en": "Money in",
+                "fr": "Argent reçu",
+                "de": "Geldeingang",
+                "es": "Dinero recibido"
+              }
+            },
+            {
+              "value": "decrease",
+              "label": {
+                "en": "Money out",
+                "fr": "Argent dépensé",
+                "de": "Geldausgang",
+                "es": "Dinero gastado"
+              }
+            }
           ]
         }
       ],
       "variables": [
         {
-          "key": "target",
+          "key": "account",
           "type": "string",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" }
+          "label": {
+            "en": "Account",
+            "fr": "Compte",
+            "de": "Konto",
+            "es": "Cuenta"
+          }
+        },
+        {
+          "key": "balance",
+          "type": "number",
+          "label": {
+            "en": "New balance",
+            "fr": "Nouveau solde",
+            "de": "Neuer Kontostand",
+            "es": "Nuevo saldo"
+          }
+        },
+        {
+          "key": "previous_balance",
+          "type": "number",
+          "label": {
+            "en": "Previous balance",
+            "fr": "Solde précédent",
+            "de": "Vorheriger Kontostand",
+            "es": "Saldo anterior"
+          }
+        },
+        {
+          "key": "change",
+          "type": "number",
+          "label": {
+            "en": "Change",
+            "fr": "Variation",
+            "de": "Änderung",
+            "es": "Variación"
+          }
+        },
+        {
+          "key": "currency",
+          "type": "string",
+          "label": {
+            "en": "Currency",
+            "fr": "Devise",
+            "de": "Währung",
+            "es": "Moneda"
+          }
+        }
+      ]
+    },
+    {
+      "key": "bank_link_expiring",
+      "label": {
+        "en": "Bank access expiring",
+        "fr": "Accès bancaire bientôt expiré",
+        "de": "Bankzugriff läuft bald ab",
+        "es": "Acceso bancario a punto de caducar"
+      },
+      "description": {
+        "en": "The access to a bank expires soon: approve it again to keep the balances.",
+        "fr": "L'accès à une banque expire bientôt : validez-le à nouveau pour garder les soldes.",
+        "de": "Der Zugriff auf eine Bank läuft bald ab: Bestätigen Sie ihn erneut, um die Kontostände zu behalten.",
+        "es": "El acceso a un banco caduca pronto: vuelva a autorizarlo para conservar los saldos."
+      },
+      "fields": [
+        {
+          "key": "stage",
+          "type": "multi_select",
+          "label": {
+            "en": "When",
+            "fr": "Quand",
+            "de": "Wann",
+            "es": "Cuándo"
+          },
+          "options": [
+            {
+              "value": "7_days",
+              "label": {
+                "en": "7 days before",
+                "fr": "7 jours avant",
+                "de": "7 Tage vorher",
+                "es": "7 días antes"
+              }
+            },
+            {
+              "value": "1_day",
+              "label": {
+                "en": "1 day before",
+                "fr": "1 jour avant",
+                "de": "1 Tag vorher",
+                "es": "1 día antes"
+              }
+            }
+          ]
+        }
+      ],
+      "variables": [
+        {
+          "key": "bank",
+          "type": "string",
+          "label": {
+            "en": "Bank",
+            "fr": "Banque",
+            "de": "Bank",
+            "es": "Banco"
+          }
+        },
+        {
+          "key": "days_left",
+          "type": "number",
+          "label": {
+            "en": "Days left",
+            "fr": "Jours restants",
+            "de": "Verbleibende Tage",
+            "es": "Días restantes"
+          }
+        },
+        {
+          "key": "expires_at",
+          "type": "string",
+          "label": {
+            "en": "Expiry date",
+            "fr": "Date d'expiration",
+            "de": "Ablaufdatum",
+            "es": "Fecha de caducidad"
+          }
+        }
+      ]
+    },
+    {
+      "key": "bank_link_expired",
+      "label": {
+        "en": "Bank access expired",
+        "fr": "Accès bancaire expiré",
+        "de": "Bankzugriff abgelaufen",
+        "es": "Acceso bancario caducado"
+      },
+      "description": {
+        "en": "The access to a bank expired or was revoked: the balances stop updating.",
+        "fr": "L'accès à une banque a expiré ou a été révoqué : les soldes ne sont plus mis à jour.",
+        "de": "Der Zugriff auf eine Bank ist abgelaufen oder wurde widerrufen: Die Kontostände werden nicht mehr aktualisiert.",
+        "es": "El acceso a un banco ha caducado o se ha revocado: los saldos dejan de actualizarse."
+      },
+      "variables": [
+        {
+          "key": "bank",
+          "type": "string",
+          "label": {
+            "en": "Bank",
+            "fr": "Banque",
+            "de": "Bank",
+            "es": "Banco"
+          }
         }
       ]
     }
   ],
   "scene_actions": [
     {
-      "key": "identify_device",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "description": {
-        "en": "Make a device signal itself (the demo light blinks).",
-        "fr": "Fait se signaler un appareil (la lampe de démonstration clignote)."
+      "key": "refresh_balances",
+      "label": {
+        "en": "Refresh bank balances",
+        "fr": "Actualiser les soldes bancaires",
+        "de": "Kontostände aktualisieren",
+        "es": "Actualizar los saldos bancarios"
       },
-      "timeout_seconds": 15,
+      "description": {
+        "en": "Read the balances now. An account read less than 30 minutes ago is skipped (bank quota).",
+        "fr": "Lit les soldes maintenant. Un compte lu il y a moins de 30 minutes est ignoré (quota de la banque).",
+        "de": "Liest die Kontostände jetzt. Ein vor weniger als 30 Minuten gelesenes Konto wird übersprungen (Bankkontingent).",
+        "es": "Lee los saldos ahora. Una cuenta leída hace menos de 30 minutos se omite (cuota del banco)."
+      },
+      "timeout_seconds": 60,
       "fields": [
         {
           "key": "device",
           "type": "select",
           "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
+          "label": {
+            "en": "Account (all when empty)",
+            "fr": "Compte (tous si vide)",
+            "de": "Konto (alle, wenn leer)",
+            "es": "Cuenta (todas si vacío)"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "key": "refreshed",
+          "type": "number",
+          "label": {
+            "en": "Accounts refreshed",
+            "fr": "Comptes actualisés",
+            "de": "Aktualisierte Konten",
+            "es": "Cuentas actualizadas"
+          }
+        },
+        {
+          "key": "skipped",
+          "type": "number",
+          "label": {
+            "en": "Accounts skipped",
+            "fr": "Comptes ignorés",
+            "de": "Übersprungene Konten",
+            "es": "Cuentas omitidas"
+          }
+        },
+        {
+          "key": "failed",
+          "type": "number",
+          "label": {
+            "en": "Accounts failed",
+            "fr": "Comptes en échec",
+            "de": "Fehlgeschlagene Konten",
+            "es": "Cuentas con error"
+          }
+        }
+      ]
+    },
+    {
+      "key": "get_balance",
+      "label": {
+        "en": "Get a bank balance",
+        "fr": "Lire un solde bancaire",
+        "de": "Kontostand abrufen",
+        "es": "Obtener un saldo bancario"
+      },
+      "description": {
+        "en": "Give the last known balance of an account to the next actions, without calling the bank.",
+        "fr": "Donne le dernier solde connu d'un compte aux actions suivantes, sans appeler la banque.",
+        "de": "Gibt den letzten bekannten Kontostand an die folgenden Aktionen weiter, ohne die Bank abzufragen.",
+        "es": "Pasa el último saldo conocido de una cuenta a las acciones siguientes, sin llamar al banco."
+      },
+      "timeout_seconds": 10,
+      "fields": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Account",
+            "fr": "Compte",
+            "de": "Konto",
+            "es": "Cuenta"
+          },
           "required": true
         }
       ],
       "outputs": [
         {
-          "key": "signalled",
+          "key": "account",
+          "type": "string",
+          "label": {
+            "en": "Account",
+            "fr": "Compte",
+            "de": "Konto",
+            "es": "Cuenta"
+          }
+        },
+        {
+          "key": "known",
           "type": "boolean",
-          "label": { "en": "Device signalled", "fr": "Appareil signalé" }
+          "label": {
+            "en": "Balance known",
+            "fr": "Solde connu",
+            "de": "Kontostand bekannt",
+            "es": "Saldo conocido"
+          }
+        },
+        {
+          "key": "balance",
+          "type": "number",
+          "label": {
+            "en": "Balance",
+            "fr": "Solde",
+            "de": "Kontostand",
+            "es": "Saldo"
+          }
+        },
+        {
+          "key": "available_balance",
+          "type": "number",
+          "label": {
+            "en": "Available balance",
+            "fr": "Solde disponible",
+            "de": "Verfügbarer Betrag",
+            "es": "Saldo disponible"
+          }
+        },
+        {
+          "key": "currency",
+          "type": "string",
+          "label": {
+            "en": "Currency",
+            "fr": "Devise",
+            "de": "Währung",
+            "es": "Moneda"
+          }
+        },
+        {
+          "key": "updated_at",
+          "type": "string",
+          "label": {
+            "en": "Read at",
+            "fr": "Lu le",
+            "de": "Abgerufen am",
+            "es": "Leído el"
+          }
         }
       ]
     }
   ],
   "widgets": [
     {
-      "key": "demo_status",
-      "label": { "en": "Demo status", "fr": "État de la démo" },
-      "description": {
-        "en": "Live temperature and plug power, plug connection and observed location.",
-        "fr": "Température et puissance en direct, connexion de la prise, position observée."
+      "key": "bank_balances",
+      "label": {
+        "en": "Bank balances",
+        "fr": "Soldes bancaires",
+        "de": "Kontostände",
+        "es": "Saldos bancarios"
       },
-      "icon": "activity",
-      "action_timeout_seconds": 15
+      "description": {
+        "en": "Balances of the linked accounts, days left on each bank access, refresh button.",
+        "fr": "Soldes des comptes liés, jours restants pour chaque accès bancaire, bouton d'actualisation.",
+        "de": "Kontostände der verbundenen Konten, verbleibende Tage je Bankzugriff, Aktualisieren-Knopf.",
+        "es": "Saldos de las cuentas vinculadas, días restantes de cada acceso bancario, botón de actualizar."
+      },
+      "icon": "credit-card",
+      "action_timeout_seconds": 60
     }
   ]
 }

@@ -2,7 +2,7 @@
   "name": "gladys-gocardless-bank-account-data",
   "version": "1.0.0",
   "private": true,
-  "description": "Official starter template to build an external integration for Gladys Assistant with the JavaScript SDK.",
+  "description": "European bank balances in Gladys Assistant through GoCardless Bank Account Data (free open banking).",
   "type": "module",
   "main": "index.js",
   "scripts": {

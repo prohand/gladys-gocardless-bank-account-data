@@ -28,4 +28,16 @@ In scope: the code of this repository and the Docker image it publishes.
 
 Out of scope: Gladys Assistant itself (report to
 [GladysAssistant/Gladys](https://github.com/GladysAssistant/Gladys/security)) and
-the third-party services and APIs this integration talks to.
+the GoCardless Bank Account Data service and the banks this integration talks to
+(report to GoCardless).
+
+## What this integration handles
+
+- the GoCardless **secret ID and secret key** typed in the Configuration screen:
+  sent only to `bankaccountdata.gocardless.com`, never logged;
+- the GoCardless access tokens: kept in memory only;
+- the bank links (GoCardless requisition ids) and the last balances read, stored
+  in the integration configuration of Gladys. The IBANs are never stored in
+  clear: only a masked form (`FR76 •••• 0185`) and a hash.
+
+The integration only reads balances: it cannot initiate a payment.

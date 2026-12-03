@@ -13,5 +13,19 @@ the notes of the version's GitHub Release.
 ### Added
 
 - First version of the GoCardless Bank Account Data integration, created from the Gladys JavaScript template.
+- Balances of European bank accounts through GoCardless Bank Account Data: one device per account, with its balance and its available balance, refreshed every 6 hours by default within the daily quota of the banks.
+- Bank connection from the Configuration screen: "Find my bank" action, "Connect my bank" button (approval on the bank website detected by itself), "Test the connection" and "Disconnect all banks" actions. A renewed access keeps the same devices.
+- Scene triggers: bank balance changed, bank access expiring (7 days and 1 day before), bank access expired.
+- Scene actions: refresh the bank balances, get a bank balance.
+- "Bank balances" dashboard widget: balances, days left on each bank access, refresh button.
+- Documentation in English, French, German and Spanish, and a cover image.
+
+### Changed
+
+- SDK `@gladysassistant/integration-sdk` checked at its latest version (0.16.1).
+
+### Removed
+
+- Demo devices, Open-Meteo weather example, and their manifest entries, tests and documentation from the template.
 
 [Unreleased]: https://github.com/prohand/gladys-gocardless-bank-account-data/commits/main
