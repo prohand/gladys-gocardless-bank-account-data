@@ -1,33 +1,44 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizeConfig, DEFAULT_CONFIG } from '../src/config.js';
+import {
+  DEFAULT_CONFIG,
+  normalizeConfig,
+  readStoredState,
+  serializeStoredState,
+} from '../src/config.js';
 
 test('normalizeConfig returns the defaults when called with no argument', () => {
   assert.deepEqual(normalizeConfig(), DEFAULT_CONFIG);
 });
 
-test('normalizeConfig keeps user values over the defaults', () => {
-  const config = normalizeConfig({ latitude: 45.5, longitude: -73.6, unit: 'fahrenheit' });
-  assert.equal(config.latitude, 45.5);
-  assert.equal(config.longitude, -73.6);
-  assert.equal(config.unit, 'fahrenheit');
+test('normalizeConfig trims the secrets and upper-cases the bank id', () => {
+  const config = normalizeConfig({
+    secret_id: ' id ',
+    secret_key: 'key\n',
+    institution_id: ' sandboxfinance_sfin0000 ',
+  });
+  assert.equal(config.secret_id, 'id');
+  assert.equal(config.secret_key, 'key');
+  assert.equal(config.institution_id, 'SANDBOXFINANCE_SFIN0000');
 });
 
-test('normalizeConfig coerces numeric strings coming from a form', () => {
-  const config = normalizeConfig({ latitude: '48.8', longitude: '2.3', poll_frequency: '600' });
-  assert.equal(config.latitude, 48.8);
-  assert.equal(config.longitude, 2.3);
-  assert.equal(config.poll_frequency, 600);
-  assert.equal(typeof config.poll_frequency, 'number');
+test('normalizeConfig coerces and bounds the numbers coming from a form', () => {
+  assert.equal(normalizeConfig({ refresh_hours: '12' }).refresh_hours, 12);
+  assert.equal(normalizeConfig({ refresh_hours: 1 }).refresh_hours, 6, 'the bank quota');
+  assert.equal(normalizeConfig({ refresh_hours: 100 }).refresh_hours, 24);
+  assert.equal(normalizeConfig({ access_days: '180' }).access_days, 180);
+  assert.equal(normalizeConfig({ access_days: 'abc' }).access_days, DEFAULT_CONFIG.access_days);
 });
 
-test('normalizeConfig falls back to the default for a missing numeric field', () => {
-  const config = normalizeConfig({ unit: 'celsius' });
-  assert.equal(config.poll_frequency, DEFAULT_CONFIG.poll_frequency);
+test('the stored state round-trips through the config', () => {
+  const state = { links: [{ id: 'req-1', accounts: [] }], balances: { a: { balance: 1 } } };
+  assert.deepEqual(readStoredState(serializeStoredState(state)), state);
 });
 
-test('GLADYS_PREFER_LOCAL defaults to true and only an explicit false disables it', () => {
-  assert.equal(normalizeConfig().GLADYS_PREFER_LOCAL, true);
-  assert.equal(normalizeConfig({ GLADYS_PREFER_LOCAL: true }).GLADYS_PREFER_LOCAL, true);
-  assert.equal(normalizeConfig({ GLADYS_PREFER_LOCAL: false }).GLADYS_PREFER_LOCAL, false);
+test('a missing or damaged stored state reads as empty', () => {
+  assert.deepEqual(readStoredState({}), { links: [], balances: {} });
+  assert.deepEqual(readStoredState({ bank_links: '{oops', balances: '[]' }), {
+    links: [],
+    balances: {},
+  });
 });

@@ -2,92 +2,136 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { createFakeGladys } from '@gladysassistant/integration-sdk/testing';
-import { DEVICE_BLUEPRINTS } from '../src/devices/index.js';
-import { MOTION_DETECTED_TRIGGER, motionSensor } from '../src/devices/motionSensor.js';
 import { SCENE_ACTIONS } from '../src/scenes.js';
-import { normalizeConfig } from '../src/config.js';
+import { accountIds } from '../src/devices/bankAccount.js';
+import {
+  accessExpired,
+  balanceResponse,
+  createFakeGoCardless,
+  createLinkedBank,
+} from './helpers/fakeGoCardless.js';
 
 const manifest = JSON.parse(
   await readFile(new URL('../gladys-assistant-integration.json', import.meta.url), 'utf8'),
 );
-const config = normalizeConfig();
 
 const declarationOf = (list, key) => manifest[list].find((entry) => entry.key === key);
 const keysOf = (list) => (list ?? []).map((entry) => entry.key);
-const deviceIdOf = (gladys, key) =>
-  DEVICE_BLUEPRINTS.find((bp) => bp.key === key).deviceExternalId(gladys);
+const DAY = 24 * 60 * 60 * 1000;
 
-// Let the async interval callback run to completion.
-const flush = () => new Promise((resolve) => setImmediate(resolve));
+function clock() {
+  const state = { now: Date.parse('2026-12-03T12:00:00Z') };
+  return { now: () => state.now, tick: (ms) => (state.now += ms) };
+}
 
-test('the motion sensor fires one motion_detected event per detection, none on the clear', async (t) => {
-  t.mock.timers.enable({ apis: ['setInterval', 'setTimeout'] });
+// Run the integration long enough to fire every trigger once.
+async function fireEveryTrigger() {
   const gladys = createFakeGladys();
-  const stopPush = motionSensor.startPush(gladys, config);
-  try {
-    t.mock.timers.tick(60_000);
-    await flush();
-    assert.equal(gladys.fake.sceneEvents.length, 1, 'one detection, one event');
-    assert.equal(gladys.fake.sceneEvents[0].key, MOTION_DETECTED_TRIGGER);
-    assert.equal(gladys.fake.states.at(-1).state, 1, 'the state is still published');
+  const gocardless = createFakeGoCardless();
+  const time = clock();
+  const bank = await createLinkedBank(gladys, gocardless, time);
+  const [account] = bank.accounts();
+  gocardless.balances['acc-1'] = balanceResponse(2000);
+  time.tick(DAY);
+  await bank.pollDevice({ external_id: accountIds(gladys, account).device });
+  time.tick(Date.parse(bank.links[0].expires_at) - 3 * DAY - time.now());
+  await bank.checkLinks();
+  gocardless.balanceErrors['acc-1'] = accessExpired;
+  time.tick(DAY);
+  await bank.pollDevice({ external_id: accountIds(gladys, account).device });
+  return gladys.fake.sceneEvents;
+}
 
-    t.mock.timers.tick(10_000);
-    await flush();
-    assert.equal(gladys.fake.states.at(-1).state, 0, 'the detection is cleared');
-    assert.equal(gladys.fake.sceneEvents.length, 1, 'the clear fires no event');
-  } finally {
-    stopPush();
-  }
-});
-
-test('motion_detected data only carries keys the trigger declares', async (t) => {
-  t.mock.timers.enable({ apis: ['setInterval', 'setTimeout'] });
-  const gladys = createFakeGladys();
-  const stopPush = motionSensor.startPush(gladys, config);
-  try {
-    t.mock.timers.tick(60_000);
-    await flush();
-  } finally {
-    stopPush();
-  }
-  const [{ data }] = gladys.fake.sceneEvents;
-  const trigger = declarationOf('scene_triggers', MOTION_DETECTED_TRIGGER);
-  // The core keeps the `fields` keys (filters) and the `variables` keys
-  // (exposed to the scene): any other key would be silently dropped.
-  const declared = [...keysOf(trigger.fields), ...keysOf(trigger.variables)];
-  for (const [key, value] of Object.entries(data)) {
-    assert.ok(declared.includes(key), `data.${key} is not declared, the core would drop it`);
-    assert.ok(value === null || typeof value !== 'object', `data.${key} must be a primitive`);
-  }
-  // A `"source": "devices"` filter stores a device external_id.
-  assert.equal(data.device, deviceIdOf(gladys, 'motion-sensor'));
-  const targets = trigger.fields.find((field) => field.key === 'target').options;
-  assert.ok(
-    targets.some((option) => option.value === data.target),
-    `data.target "${data.target}" must be one of the filter options`,
+test('every declared trigger is fired, with data the core keeps', async () => {
+  const events = await fireEveryTrigger();
+  assert.deepEqual(
+    [...new Set(events.map((event) => event.key))].sort(),
+    keysOf(manifest.scene_triggers).sort(),
   );
-});
-
-test('identify_device signals the chosen device and returns the declared outputs', async () => {
-  const gladys = createFakeGladys();
-  const outputs = await SCENE_ACTIONS.identify_device(gladys, {
-    fields: { device: deviceIdOf(gladys, 'light') },
-    config,
-  });
-  assert.deepEqual(outputs, { signalled: true });
-  const declared = keysOf(declarationOf('scene_actions', 'identify_device').outputs);
-  for (const key of Object.keys(outputs)) {
-    assert.ok(declared.includes(key), `output "${key}" is not declared, the core would drop it`);
+  for (const { key, data } of events) {
+    const trigger = declarationOf('scene_triggers', key);
+    // The core keeps the `fields` keys (filters) and the `variables` keys:
+    // any other key would be silently dropped.
+    const declared = [...keysOf(trigger.fields), ...keysOf(trigger.variables)];
+    for (const [name, value] of Object.entries(data)) {
+      assert.ok(declared.includes(name), `${key}: data.${name} is not declared`);
+      assert.ok(value === null || typeof value !== 'object', `${key}: data.${name} is flat`);
+    }
+    for (const field of trigger.fields ?? []) {
+      if (field.options) {
+        assert.ok(
+          field.options.some((option) => option.value === data[field.key]),
+          `${key}: data.${field.key} "${data[field.key]}" is one of the filter options`,
+        );
+      }
+      if (field.source === 'devices') {
+        assert.match(
+          data[field.key],
+          /^ext:test-integration:account:/,
+          `${key}: data.${field.key} is a device external id`,
+        );
+      }
+    }
   }
 });
 
-test('identify_device reports a device that cannot signal itself through its output', async () => {
-  // Not a failure: a scene action is never a condition, the scene author
-  // gates the following actions on the output instead.
+test('refresh_balances returns the declared outputs, and fires no trigger', async () => {
   const gladys = createFakeGladys();
-  const outputs = await SCENE_ACTIONS.identify_device(gladys, {
-    fields: { device: deviceIdOf(gladys, 'weather-station') },
-    config,
+  const gocardless = createFakeGoCardless();
+  const time = clock();
+  const bank = await createLinkedBank(gladys, gocardless, time);
+  gocardless.balances['acc-1'] = balanceResponse(1);
+  time.tick(DAY);
+  const [account] = bank.accounts();
+  const outputs = await SCENE_ACTIONS.refresh_balances(bank, {
+    fields: { device: accountIds(gladys, account).device },
   });
-  assert.deepEqual(outputs, { signalled: false });
+  assert.deepEqual(outputs, { refreshed: 1, skipped: 0, failed: 0 });
+  assert.deepEqual(
+    Object.keys(outputs).sort(),
+    keysOf(declarationOf('scene_actions', 'refresh_balances').outputs).sort(),
+  );
+  assert.equal(gladys.fake.sceneEvents.length, 0, 'an action never fires a trigger: no loop');
+});
+
+test('refresh_balances without a device refreshes every account', async () => {
+  const gladys = createFakeGladys();
+  const time = clock();
+  const bank = await createLinkedBank(gladys, createFakeGoCardless(), time);
+  time.tick(DAY);
+  const outputs = await SCENE_ACTIONS.refresh_balances(bank, { fields: {} });
+  assert.equal(outputs.refreshed, 2);
+});
+
+test('get_balance gives the last known balance without calling the bank', async () => {
+  const gladys = createFakeGladys();
+  const gocardless = createFakeGoCardless();
+  const bank = await createLinkedBank(gladys, gocardless);
+  const calls = gocardless.calls.length;
+  const [account] = bank.accounts();
+  const outputs = await SCENE_ACTIONS.get_balance(bank, {
+    fields: { device: accountIds(gladys, account).device },
+  });
+  assert.deepEqual(outputs, {
+    account: 'Sandbox Finance – Compte courant (FR76 •••• 0185)',
+    known: true,
+    balance: 1234.56,
+    available_balance: 1284.56,
+    currency: 'EUR',
+    updated_at: '2026-12-03T12:00:00.000Z',
+  });
+  assert.equal(gocardless.calls.length, calls);
+  const declared = keysOf(declarationOf('scene_actions', 'get_balance').outputs);
+  for (const key of Object.keys(outputs)) {
+    assert.ok(declared.includes(key), `output "${key}" is not declared`);
+  }
+});
+
+test('get_balance fails on an unknown account', async () => {
+  const gladys = createFakeGladys();
+  const bank = await createLinkedBank(gladys, createFakeGoCardless());
+  await assert.rejects(
+    SCENE_ACTIONS.get_balance(bank, { fields: { device: 'ext:test-integration:nope' } }),
+    /Unknown bank account/,
+  );
 });
