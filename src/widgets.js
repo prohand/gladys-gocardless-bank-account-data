@@ -13,6 +13,7 @@
 import { createLogger, WIDGET_COLORS } from '@gladysassistant/integration-sdk';
 import { accountLabel } from './devices/bankAccount.js';
 import { MESSAGES } from './messages.js';
+import { dateFormatter } from './dateFormatter.js';
 
 const logger = createLogger({ name: 'widgets' });
 
@@ -66,7 +67,7 @@ function lastUpdate(bank, language) {
     return null;
   }
   try {
-    return new Intl.DateTimeFormat(language || 'en', {
+    return dateFormatter(language || 'en', {
       dateStyle: 'short',
       timeStyle: 'short',
     }).format(new Date(Math.max(...times)));
